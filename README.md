@@ -6,7 +6,7 @@ This project enables full monitoring and control of Bluetti EL30V2 (and compatib
 ## 🚀 Features
 
 - **Secure BLE Handshake**: Full implementation of Bluetti's challenge-response + ECDH key exchange.
-- **Native C++ Core**: ESP32 uses ESP-IDF mbedTLS; Pico W uses the framework's BearSSL library.
+- **Native C++ Core**: ESP32 uses the crypto library bundled with ESP-IDF. Pico W uses BearSSL.
 - **Full Telemetry**:
   - Battery %
   - AC/DC Output Power
@@ -24,7 +24,7 @@ This project enables full monitoring and control of Bluetti EL30V2 (and compatib
 bluetti-el30v2-esp32.yaml / bluetti-el30v2-picow.yaml (ESPHome Config)
     ↓
 components/bluetti/ (shared protocol and controls)
-    ├── ESP32: ESPHome BLE client + ESP-IDF mbedTLS
+    ├── ESP32: ESPHome BLE client + PSA Crypto (ESP-IDF 6) or Mbed TLS (ESP-IDF 5)
     └── Pico W: ESPHome BTstack connection backend + BearSSL
 ```
 
@@ -120,10 +120,11 @@ podman run --rm -it --device=/dev/ttyUSB0 --group-add keep-groups \
   run bluetti-el30v2-esp32.yaml --device /dev/ttyUSB0
 ```
 
-On ESP32, the component enables mbedTLS through ESPHome's ESP-IDF helpers, including
-the MD5 primitive required by Bluetti's protocol. It builds with ESPHome's
-default native ESP-IDF toolchain without a static Rust archive or a script
-that patches generated build files.
+On ESP32, leave the ESP-IDF version at ESPHome's default. The component
+selects PSA Crypto on ESP-IDF 6 (the default in ESPHome 2026.12) and the
+Mbed TLS 3 API on ESP-IDF 5. If you pinned `esp32.framework.version` to
+`5.5.6` as a workaround for a missing `mbedtls/aes.h`, remove that line
+after updating the component and rebuild.
 
 ### Raspberry Pi Pico W
 
@@ -178,11 +179,12 @@ these builds detect compatibility regressions rather than guarantee support
 for every future release. Compilation does not verify the live BLE handshake
 or output controls, which require an ESP32 and a Bluetti device.
 
-Host regression tests exercise both crypto implementations, the signed handshake,
-protocol vectors, buffer bounds, telemetry, queued AC/DC commands, retries,
-and disconnect handling. Pico-specific tests cover asynchronous GATT writes,
-notification subscription, cancellation, reconnection, and OTA pauses. With CMake, a C++17
-compiler, and mbedTLS 3.x and BearSSL development packages installed:
+Host regression tests run the signed handshake and protocol vectors against
+Mbed TLS, PSA Crypto, and BearSSL. They also cover buffer bounds, telemetry,
+queued AC/DC commands, retries, and disconnect handling. Pico-specific tests
+cover asynchronous GATT writes, notification subscription, cancellation,
+reconnection, and OTA pauses. To run them, install CMake, a C++17 compiler,
+Mbed TLS 3.x with PSA Crypto enabled, and BearSSL.
 
 ```bash
 cmake -S tests -B /tmp/bluetti-tests -DCMAKE_BUILD_TYPE=Debug

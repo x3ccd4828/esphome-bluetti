@@ -64,3 +64,6 @@ async def to_code(config):
         await ble_client.register_ble_node(var, config)
         esp32.include_builtin_idf_component("mbedtls")
         esp32.add_idf_sdkconfig_option("CONFIG_MBEDTLS_MD5_C", True)
+        if esp32.idf_version() >= cv.Version(6, 0, 0):
+            cg.add_define("USE_BLUETTI_PSA")
+            esp32.require_mbedtls_ecp()

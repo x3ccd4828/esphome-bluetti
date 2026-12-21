@@ -1,6 +1,6 @@
 #include "esphome/core/defines.h"
 
-#ifndef USE_RP2
+#if !defined(USE_RP2) && !defined(USE_BLUETTI_PSA)
 #include "bluetti_crypto.h"
 #include "esphome/core/helpers.h"
 #include "esphome/core/log.h"

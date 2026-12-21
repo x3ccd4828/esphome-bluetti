@@ -11,6 +11,9 @@
 #include <mbedtls/ecdsa.h>
 #include <mbedtls/md5.h>
 #include <mbedtls/sha256.h>
+#ifdef USE_BLUETTI_PSA
+#include <psa/crypto.h>
+#endif
 #include <random>
 #include <vector>
 
@@ -252,10 +255,16 @@ static void test_crypto() {
     assert(!crypto.is_ready_for_commands());
     assert(!crypto.decrypt_response(response.data(), response.size(),
                                     buffer.data(), &size));
+#ifdef USE_BLUETTI_PSA
+    // PSA generates keys with its own RNG, independent of random_bytes().
+    uint8_t zero_key[32]{}, digest[32]{}, signature[64]{};
+    assert(!esphome::bluetti::crypto::sign(zero_key, digest, signature));
+#else
     fail_random = true;
     assert(!crypto.precompute_ephemeral_keypair());
     fail_random = false;
-    // Reject an off-curve peer point on both crypto implementations.
+#endif
+    // Reject an off-curve peer point on every crypto implementation.
     uint8_t invalid_point[64]{}, private_key[32]{}, secret[32]{};
     private_key[31] = 2;
     assert(!esphome::bluetti::crypto::shared_secret(private_key, invalid_point,
@@ -463,6 +472,10 @@ static void test_controller() {
 #endif
 
 int main() {
+#ifdef USE_BLUETTI_PSA
+    // ESP-IDF does this during device startup.
+    assert(psa_crypto_init() == PSA_SUCCESS);
+#endif
     test_crypto();
     test_controller();
     std::puts("Encryption vectors, handshake, bounds, queued writes and "

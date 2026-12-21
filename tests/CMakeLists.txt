@@ -26,18 +26,23 @@ file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/crypto_under_test.cpp" "${CRYPTO_SOURCE}
 
 option(SANITIZE "Run regression tests with AddressSanitizer and UndefinedBehaviorSanitizer" ON)
 enable_testing()
-foreach(BACKEND IN ITEMS esp32 rp2)
+foreach(BACKEND IN ITEMS esp32 esp32_psa rp2)
     set(TARGET bluetti_tests_${BACKEND})
     add_executable(${TARGET} test_bluetti.cpp
         ../components/bluetti/bluetti.cpp
-        ../components/bluetti/bluetti_${BACKEND}.cpp
         "${CMAKE_CURRENT_BINARY_DIR}/crypto_under_test.cpp")
     if(BACKEND STREQUAL rp2)
-        target_sources(${TARGET} PRIVATE ../components/bluetti/bluetti_crypto_bearssl.cpp)
+        target_sources(${TARGET} PRIVATE ../components/bluetti/bluetti_rp2.cpp
+            ../components/bluetti/bluetti_crypto_bearssl.cpp)
         target_compile_definitions(${TARGET} PRIVATE USE_RP2 USE_OTA_STATE_LISTENER)
         target_link_libraries(${TARGET} PRIVATE "${BEARSSL_LIBRARY}")
     else()
-        target_sources(${TARGET} PRIVATE ../components/bluetti/bluetti_crypto_mbedtls.cpp)
+        target_sources(${TARGET} PRIVATE ../components/bluetti/bluetti_esp32.cpp
+            ../components/bluetti/bluetti_crypto_mbedtls.cpp
+            ../components/bluetti/bluetti_crypto_psa.cpp)
+        if(BACKEND STREQUAL esp32_psa)
+            target_compile_definitions(${TARGET} PRIVATE USE_BLUETTI_PSA)
+        endif()
     endif()
     target_compile_features(${TARGET} PRIVATE cxx_std_17)
     target_include_directories(${TARGET} PRIVATE stubs ../components/bluetti
