@@ -14,7 +14,8 @@ jobs:
   protocol-tests:
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/esphome/esphome:2026.9.1
+      # Renovate updates this image for both the host tests and firmware builds.
+      image: &stable ghcr.io/esphome/esphome:2026.12.2
     steps:
       - uses: actions/checkout@v4
       - name: Install host test dependencies
@@ -26,16 +27,26 @@ jobs:
           ctest --test-dir /tmp/bluetti-tests --output-on-failure
 
   build:
+    name: build (${{ matrix.esphome }}, ${{ matrix.config }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        esphome: ["2026.9.1", latest, dev]
+        esphome: ["2026.9.1", stable, dev, latest]
         config: [bluetti-el30v2-esp32.yaml, bluetti-el30v2-picow.yaml]
+        include:
+          - esphome: stable
+            image: *stable
+        # Check the floating release weekly even if an update PR is pending.
+        scheduled:
+          - ${{ github.event_name == 'schedule' }}
+        exclude:
+          - esphome: latest
+            scheduled: false
     continue-on-error: ${{ matrix.esphome == 'dev' }}
     container:
-      image: ghcr.io/esphome/esphome:${{ matrix.esphome }}
+      image: ${{ matrix.image || format('ghcr.io/esphome/esphome:{0}', matrix.esphome) }}
     steps:
       - uses: actions/checkout@v4
       - name: Prepare a standalone configuration using the GitHub component

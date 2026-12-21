@@ -169,15 +169,19 @@ simulated transport tests do not establish radio compatibility.
 
 ### Compatibility checks
 
-GitHub Actions compiles the full configuration on pushes and pull requests
-for both ESP32 and Pico W against ESPHome `2026.9.1`, `latest`, and `dev`. A weekly schedule also runs once
-the workflow is on the repository's default branch. CI builds from a separate
-configuration directory containing only the YAML and test Wi-Fi credentials,
-and downloads the component from the exact GitHub commit being checked.
-Development-version failures are advisory. Future releases can still change APIs or toolchain ABI;
-these builds detect compatibility regressions rather than guarantee support
-for every future release. Compilation does not verify the live BLE handshake
-or output controls, which require an ESP32 and a Bluetti device.
+GitHub Actions builds both boards on pushes and pull requests against the
+minimum supported ESPHome version (`2026.9.1`), a pinned stable release,
+and `dev`. Development builds are advisory. Weekly runs also test `latest`
+so a new release gets coverage while an update PR is pending.
+
+[Renovate](renovate.json) proposes updates to GitHub Actions and the stable
+ESPHome image in [build.yml](.github/workflows/build.yml). The host tests
+and both stable firmware builds share that image. Raise the minimum version
+manually when support for an older release ends.
+
+CI builds from a separate directory containing only the YAML and test
+credentials. It downloads the component from the exact GitHub commit under
+test. Live BLE handshakes and output controls require hardware testing.
 
 Host regression tests run the signed handshake and protocol vectors against
 Mbed TLS, PSA Crypto, and BearSSL. They also cover buffer bounds, telemetry,
