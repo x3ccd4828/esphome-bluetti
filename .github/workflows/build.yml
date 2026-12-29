@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     container:
       # Renovate updates this image for both the host tests and firmware builds.
-      image: &stable ghcr.io/esphome/esphome:2026.12.2
+      image: &stable ghcr.io/esphome/esphome:2026.12.3
     steps:
       - uses: actions/checkout@v7
       - name: Install host test dependencies
